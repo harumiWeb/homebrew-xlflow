@@ -14,6 +14,9 @@ is merged, the Homebrew install command below is not available.
 ## Install after the first formula is published
 
 ```sh
+brew tap harumiweb/xlflow
+# Review Formula/xlflow.rb before trusting this executable Ruby formula.
+brew trust --formula harumiweb/xlflow/xlflow
 brew install harumiweb/xlflow/xlflow
 xlflow version
 ```

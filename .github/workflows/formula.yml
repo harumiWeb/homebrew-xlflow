@@ -45,6 +45,7 @@ jobs:
           cp Formula/xlflow.rb "$(brew --repository harumiweb/xlflow-ci)/Formula/"
           ruby -c Formula/xlflow.rb
           brew style Formula/xlflow.rb
+          brew trust --formula harumiweb/xlflow-ci/xlflow
           brew audit --strict --online harumiweb/xlflow-ci/xlflow
           brew install --build-from-source harumiweb/xlflow-ci/xlflow
           brew test harumiweb/xlflow-ci/xlflow
