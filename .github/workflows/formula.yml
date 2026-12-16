@@ -1,0 +1,51 @@
+name: Formula
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  formula:
+    name: Formula (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel, ubuntu-24.04]
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_FROM_API: "1"
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Identify first-release bootstrap
+        id: formula
+        shell: bash
+        run: |
+          if test -f Formula/xlflow.rb; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No formula yet: waiting for the first accepted public stable xlflow release."
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: Homebrew/actions/setup-homebrew@0b16b605ebbe8881267b416ec353d8c56db035f2
+        if: steps.formula.outputs.exists == 'true'
+      - name: Validate and install the proposed formula from this checkout
+        if: steps.formula.outputs.exists == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew tap-new --no-git harumiweb/xlflow-ci
+          cp Formula/xlflow.rb "$(brew --repository harumiweb/xlflow-ci)/Formula/"
+          ruby -c Formula/xlflow.rb
+          brew style Formula/xlflow.rb
+          brew audit --strict --online harumiweb/xlflow-ci/xlflow
+          brew install --build-from-source harumiweb/xlflow-ci/xlflow
+          brew test harumiweb/xlflow-ci/xlflow
+          xlflow version --json
