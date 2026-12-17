@@ -41,20 +41,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          brew tap-new --no-git harumiweb/xlflow-ci
-          cp Formula/xlflow.rb "$(brew --repository harumiweb/xlflow-ci)/Formula/"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            # setup-homebrew maps this main checkout to the official tap.
+            formula_target=harumiweb/xlflow/xlflow
+          else
+            brew tap-new --no-git harumiweb/xlflow-ci
+            cp Formula/xlflow.rb "$(brew --repository harumiweb/xlflow-ci)/Formula/"
+            formula_target=harumiweb/xlflow-ci/xlflow
+          fi
           ruby -c Formula/xlflow.rb
           brew style Formula/xlflow.rb
-          brew trust --formula harumiweb/xlflow-ci/xlflow
-          brew audit --strict --online harumiweb/xlflow-ci/xlflow
-          brew install --build-from-source harumiweb/xlflow-ci/xlflow
-          brew test harumiweb/xlflow-ci/xlflow
+          brew trust --formula "$formula_target"
+          brew audit --strict --online "$formula_target"
+          brew install --build-from-source "$formula_target"
+          brew test "$formula_target"
           xlflow version --json
-          cache_path="$(brew --cache harumiweb/xlflow-ci/xlflow)"
-          binary_path="$(brew --prefix harumiweb/xlflow-ci/xlflow)/bin/xlflow"
+          cache_path="$(brew --cache "$formula_target")"
+          binary_path="$(brew --prefix "$formula_target")/bin/xlflow"
           python3 -c '
           import hashlib, json, pathlib, subprocess, sys, tarfile
-          archive, binary = map(pathlib.Path, sys.argv[1:])
+          archive, binary = map(pathlib.Path, sys.argv[1:3])
           with tarfile.open(archive, "r:gz") as source:
               members = [entry for entry in source.getmembers() if entry.name == "xlflow"]
               assert len(members) == 1 and members[0].isfile(), "one regular archive binary required"
@@ -65,8 +71,8 @@ jobs:
           assert version["status"] == "ok"
           print(json.dumps({"archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
                             "binary_sha256": hashlib.sha256(actual).hexdigest(),
-                            "version": version["version"], "installed_samebytes": True}, indent=2))
-          ' "$cache_path" "$binary_path" > installed-verification.json
+                            "formula": sys.argv[3], "version": version["version"], "installed_samebytes": True}, indent=2))
+          ' "$cache_path" "$binary_path" "$formula_target" > installed-verification.json
           cat installed-verification.json
           if [[ "$RUNNER_OS" == macOS ]]; then codesign --verify --strict "$binary_path"; fi
       - name: Retain public installed-binary evidence
