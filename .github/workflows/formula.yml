@@ -50,3 +50,29 @@ jobs:
           brew install --build-from-source harumiweb/xlflow-ci/xlflow
           brew test harumiweb/xlflow-ci/xlflow
           xlflow version --json
+          cache_path="$(brew --cache harumiweb/xlflow-ci/xlflow)"
+          binary_path="$(brew --prefix harumiweb/xlflow-ci/xlflow)/bin/xlflow"
+          python3 -c '
+          import hashlib, json, pathlib, subprocess, sys, tarfile
+          archive, binary = map(pathlib.Path, sys.argv[1:])
+          with tarfile.open(archive, "r:gz") as source:
+              members = [entry for entry in source.getmembers() if entry.name == "xlflow"]
+              assert len(members) == 1 and members[0].isfile(), "one regular archive binary required"
+              expected = source.extractfile(members[0]).read()
+          actual = binary.read_bytes()
+          assert actual == expected, "installed binary differs from public archive"
+          version = json.loads(subprocess.check_output([str(binary), "version", "--json"], text=True))
+          assert version["status"] == "ok"
+          print(json.dumps({"archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+                            "binary_sha256": hashlib.sha256(actual).hexdigest(),
+                            "version": version["version"], "installed_samebytes": True}, indent=2))
+          ' "$cache_path" "$binary_path" > installed-verification.json
+          cat installed-verification.json
+          if [[ "$RUNNER_OS" == macOS ]]; then codesign --verify --strict "$binary_path"; fi
+      - name: Retain public installed-binary evidence
+        if: steps.formula.outputs.exists == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: installed-${{ matrix.runner }}-${{ github.sha }}
+          path: installed-verification.json
+          if-no-files-found: error
