@@ -3,15 +3,13 @@
 Binary distribution for [xlflow](https://github.com/harumiWeb/xlflow), generated
 from the exact archives accepted and published by the official release workflow.
 
-## Initial release status
+## Published release
 
-This tap is bootstrapped **without a formula**. The first formula will be proposed
-only after xlflow v0.40.0 (or a later stable release) is publicly released and its
-published archives match the accepted candidate bytes and SHA256 manifests.
-Older v0.39 releases are not a macOS fallback. Until that formula PR passes CI and
-is merged, the Homebrew install command below is not available.
+The tap provides [xlflow v0.40.1](https://github.com/harumiWeb/xlflow/releases/tag/v0.40.1).
+Its formula uses the official published archives and verified SHA256 manifests.
+The unpublished v0.40.0 release and older v0.39 releases are not macOS fallbacks.
 
-## Install after the first formula is published
+## Install
 
 ```sh
 brew tap harumiweb/xlflow
