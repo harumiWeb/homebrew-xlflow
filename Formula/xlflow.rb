@@ -5,7 +5,6 @@
 class Xlflow < Formula
   desc "Excel VBA development CLI for source and saved workbook workflows"
   homepage "https://github.com/harumiWeb/xlflow"
-  version "0.40.1"
   license "MIT"
 
   on_macos do
